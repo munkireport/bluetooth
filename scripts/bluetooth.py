@@ -68,6 +68,13 @@ def flatten_bluetooth_info(obj):
         except:
             return [{'power':-1}]
 
+    # Read in the com.apple.BezelServices.plist for battery level
+    try:
+        with open("/Library/Preferences/com.apple.BezelServices.plist", 'rb') as fp:
+            bezel_plist = plistlib.load(fp)['BatteryHistory']
+    except:
+        bezel_plist = False
+
     for bt_device in obj_device:
         for item in bt_device:
             device = {}
@@ -164,6 +171,12 @@ def flatten_bluetooth_info(obj):
                     device['services'] = bt_device[item][item_att].split(" < ")[1].split(" >")[0]
                 elif item_att == 'device_services' and " < " not in bt_device[item][item_att]:
                     device['services'] = bt_device[item][item_att]
+
+            # Get battery level from other sources if missing
+            if 'batterypercent' not in device and 'device_address' in device and bezel_plist:
+                lower_address = device['device_address'].lower().replace(':', "-")
+                if lower_address in bezel_plist:
+                    device['batterypercent'] = bezel_plist[lower_address]
 
             out.append(device)
     return out

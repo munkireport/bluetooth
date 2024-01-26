@@ -8,23 +8,22 @@
  **/
 class Bluetooth_controller extends Module_controller
 {
+    /*** Protect methods with auth! ****/
+    function __construct()
+    {
+        // Store module path
+        $this->module_path = dirname(__FILE__);
+    }
 
-	/*** Protect methods with auth! ****/
-	function __construct()
-	{
-		// Store module path
-		$this->module_path = dirname(__FILE__);
-	}
-
-	/**
-	 * Default method
-	 * @author tuxudo
-	 *
-	 **/
-	function index()
-	{
-		echo "You've loaded the bluetooth module!";
-	}
+    /**
+     * Default method
+     * @author tuxudo
+     *
+     **/
+    function index()
+    {
+        echo "You've loaded the bluetooth module!";
+    }
 
     /**
     * Retrieve bluetooth power state data in json format
@@ -59,7 +58,7 @@ class Bluetooth_controller extends Module_controller
         );
    }
 
-	/**
+    /**
      * Retrieve data in json format
      *
      **/

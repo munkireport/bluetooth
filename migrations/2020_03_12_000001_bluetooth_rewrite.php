@@ -10,7 +10,7 @@ class BluetoothRewrite extends Migration
     public function up()
     {
         $capsule = new Capsule();
-        
+
         // Drop the old table
         $capsule::schema()->dropIfExists($this->tableName);
         
@@ -33,7 +33,7 @@ class BluetoothRewrite extends Migration
             $table->boolean('supports_lowenergy')->nullable();
             $table->string('vendor_id')->nullable();
             $table->string('apple_bluetooth_version')->nullable();
-            
+
             $table->string('device_name')->nullable();
             $table->string('device_address')->nullable();
             $table->integer('rssi')->nullable();
@@ -46,8 +46,8 @@ class BluetoothRewrite extends Migration
             $table->string('majorclass')->nullable();
             $table->string('minorclass')->nullable();
             $table->TEXT('services')->nullable();
-            
-            
+
+
             $table->index('serial_number');
             $table->index('machine_address');
             $table->index('autoseek_keyboard');
@@ -71,7 +71,7 @@ class BluetoothRewrite extends Migration
             $table->index('ispaired');
         });
     }
-    
+
     public function down()
     {
         // Can't go back :upside_down_face:

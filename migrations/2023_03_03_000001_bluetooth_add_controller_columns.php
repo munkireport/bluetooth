@@ -18,7 +18,7 @@ class BluetoothAddControllerColumns extends Migration
             $table->string('device_vendorid')->nullable();
         });
     }
-    
+
     public function down()
     {
         $capsule = new Capsule();

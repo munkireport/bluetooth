@@ -5,7 +5,7 @@
 
 <script>
 $(document).on('appReady', function(){
-	$.getJSON(appUrl + '/module/bluetooth/get_bluetooth_data/' + serialNumber, function(data){
+    $.getJSON(appUrl + '/module/bluetooth/get_bluetooth_data/' + serialNumber, function(data){
 
         // Check if we have data
         if(!data[0]){
@@ -120,6 +120,6 @@ $(document).on('appReady', function(){
                 }
             })
         }
-	});
+    });
 });
 </script>
