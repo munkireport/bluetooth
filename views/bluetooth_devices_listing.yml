@@ -1,4 +1,6 @@
-i18n_title: bluetooth.bluetooth_devices_report
+i18n_title: bluetooth.listing_devices
+i18n_tooltip: bluetooth.tooltips.listing_devices
+report_url: /show/report/bluetooth/bluetooth_report
 not_null_column: device_address
 js_link: module/bluetooth/js/bluetooth
 table:
@@ -9,10 +11,11 @@ table:
   - column: reportdata.serial_number
     i18n_header: serial
   - {i18n_header: bluetooth.device_name, column: bluetooth.device_name}
+  - {i18n_header: bluetooth.device_type, column: bluetooth.device_type}
   - {i18n_header: bluetooth.device_address, column: bluetooth.device_address}
-  - {i18n_header: bluetooth.isconnected, column: bluetooth.isconnected, formatter: binaryYesNo}
+  - {i18n_header: bluetooth.isconnected, column: bluetooth.isconnected, formatter: binaryYesNo, filter: bluetoothConnectedFilter}
   - {i18n_header: bluetooth.rssi, column: bluetooth.rssi}
-  - {i18n_header: bluetooth.batterypercent, column: bluetooth.batterypercent, formatter: formatBluetoothPercentage}
+  - {i18n_header: bluetooth.batterypercent, column: bluetooth.batterypercent, formatter: formatBluetoothPercentage, filter: bluetoothBatteryFilter}
   - {i18n_header: bluetooth.manufacturer, column: bluetooth.manufacturer}
   - {i18n_header: bluetooth.majorclass, column: bluetooth.majorclass}
   - {i18n_header: bluetooth.minorclass, column: bluetooth.minorclass}

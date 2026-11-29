@@ -2,12 +2,16 @@ type: button
 widget_id: bluetooth_power-widget
 api_url: /module/bluetooth/get_power_state
 i18n_title: bluetooth.bluetooth_power
+i18n_tooltip: bluetooth.tooltips.bluetooth_power
+listing_tooltip: bluetooth.tooltips.list_link_controllers
 listing_link: /show/listing/bluetooth/bluetooth
 icon: fa-bluetooth
 buttons:
-  - label: off
-    i18n_label: off
-    class: btn-info 
   - label: on
     i18n_label: on
     class: btn-success
+    search_component: bluetooth_power_on
+  - label: off
+    i18n_label: off
+    class: btn-info
+    search_component: bluetooth_power_off

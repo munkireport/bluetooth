@@ -1,0 +1,21 @@
+type: button
+widget_id: bluetooth-connection-widget
+api_url: /module/bluetooth/get_connection_state
+i18n_title: bluetooth.widget.connection
+i18n_tooltip: bluetooth.tooltips.connection
+listing_tooltip: bluetooth.tooltips.list_link_devices
+listing_link: /show/listing/bluetooth/bluetooth_devices
+icon: fa-link
+buttons:
+  - label: connected
+    class: btn-success
+    i18n_label: bluetooth.widget.connected
+    search_component: bluetooth_connected
+  - label: not_connected
+    class: btn-info
+    i18n_label: bluetooth.widget.not_connected
+    search_component: bluetooth_not_connected
+  - label: unknown
+    class: btn-default
+    i18n_label: unknown
+    search_component: bluetooth_connection_unknown

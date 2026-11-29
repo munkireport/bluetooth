@@ -1,0 +1,25 @@
+type: button
+widget_id: bluetooth-battery-stats-widget
+api_url: /module/bluetooth/get_battery_stats
+i18n_title: bluetooth.widget.battery_stats
+i18n_tooltip: bluetooth.tooltips.battery_stats
+listing_tooltip: bluetooth.tooltips.list_link_devices
+listing_link: /show/listing/bluetooth/bluetooth_devices
+icon: fa-battery-half
+buttons:
+  - label: critical
+    class: btn-danger
+    i18n_label: bluetooth.widget.battery_critical
+    search_component: bluetooth_battery_critical
+  - label: low
+    class: btn-warning
+    i18n_label: bluetooth.widget.battery_low
+    search_component: bluetooth_battery_low
+  - label: ok
+    class: btn-success
+    i18n_label: bluetooth.widget.battery_ok
+    search_component: bluetooth_battery_ok
+  - label: no_battery
+    class: btn-default
+    i18n_label: bluetooth.widget.battery_none
+    search_component: bluetooth_battery_none
