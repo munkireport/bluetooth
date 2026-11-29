@@ -1,0 +1,21 @@
+type: button
+widget_id: bluetooth-discoverable-widget
+api_url: /module/bluetooth/get_discoverable
+i18n_title: bluetooth.widget.discoverable
+i18n_tooltip: bluetooth.tooltips.discoverable
+listing_tooltip: bluetooth.tooltips.list_link_controllers
+listing_link: /show/listing/bluetooth/bluetooth
+icon: fa-eye
+buttons:
+  - label: on
+    class: btn-warning
+    i18n_label: on
+    search_component: bluetooth_discoverable_on
+  - label: off
+    class: btn-success
+    i18n_label: off
+    search_component: bluetooth_discoverable_off
+  - label: unknown
+    class: btn-default
+    i18n_label: unknown
+    search_component: bluetooth_discoverable_unknown

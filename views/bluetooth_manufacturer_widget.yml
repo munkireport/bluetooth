@@ -1,0 +1,12 @@
+type: scrollbox
+widget_id: bluetooth-manufacturer-widget
+api_url: /module/bluetooth/get_manufacturers
+i18n_title: bluetooth.widget.manufacturer
+i18n_tooltip: bluetooth.tooltips.manufacturer
+listing_tooltip: bluetooth.tooltips.list_link_devices
+icon: fa-industry
+listing_link: /show/listing/bluetooth/bluetooth_devices
+search_key: manufacturer
+quote_search: true
+i18n_empty_result: bluetooth.no_devices
+badge: count

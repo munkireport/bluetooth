@@ -59,6 +59,159 @@ class Bluetooth_controller extends Module_controller
    }
 
     /**
+     * Battery buckets for button widget (devices with a reported %).
+     **/
+    public function get_battery_stats()
+    {
+        jsonView(
+            Bluetooth_model::selectRaw("COUNT(CASE WHEN batterypercent IS NOT NULL AND batterypercent <= 15 THEN 1 END) AS 'critical'")
+                ->selectRaw("COUNT(CASE WHEN batterypercent > 15 AND batterypercent <= 30 THEN 1 END) AS 'low'")
+                ->selectRaw("COUNT(CASE WHEN batterypercent > 30 THEN 1 END) AS 'ok'")
+                ->selectRaw("COUNT(CASE WHEN batterypercent IS NULL AND device_address IS NOT NULL AND device_address != '' THEN 1 END) AS 'no_battery'")
+                ->filter()
+                ->first()
+                ->toLabelCount()
+        );
+    }
+
+    /**
+     * Device type counts (paired/known devices).
+     **/
+    public function get_device_types()
+    {
+        $rows = Bluetooth_model::selectRaw('device_type, COUNT(*) AS count')
+            ->whereNotNull('device_type')
+            ->where('device_type', '!=', '')
+            ->filter()
+            ->groupBy('device_type')
+            ->orderBy('count', 'desc')
+            ->get();
+
+        $out = [];
+        foreach ($rows as $row) {
+            if ((int) $row->count > 0) {
+                $out[] = [
+                    'device_type' => $row->device_type,
+                    'count' => (int) $row->count,
+                ];
+            }
+        }
+        jsonView($out);
+    }
+
+    /**
+     * Manufacturer counts (paired/known devices).
+     * Aggregates after normalizing so "Logitech," / "Logitech, Inc." collapse.
+     **/
+    public function get_manufacturers()
+    {
+        $rows = Bluetooth_model::selectRaw('manufacturer, COUNT(*) AS count')
+            ->whereNotNull('manufacturer')
+            ->where('manufacturer', '!=', '')
+            ->filter()
+            ->groupBy('manufacturer')
+            ->get();
+
+        $totals = [];
+        foreach ($rows as $row) {
+            $name = Bluetooth_model::normalizeManufacturer($row->manufacturer);
+            if ($name === null || $name === '') {
+                continue;
+            }
+            if (!isset($totals[$name])) {
+                $totals[$name] = 0;
+            }
+            $totals[$name] += (int) $row->count;
+        }
+
+        arsort($totals);
+
+        $out = [];
+        foreach ($totals as $manufacturer => $count) {
+            if ($count > 0) {
+                $out[] = [
+                    'manufacturer' => $manufacturer,
+                    'count' => $count,
+                ];
+            }
+        }
+        jsonView($out);
+    }
+
+    /**
+     * Controller chipset counts (one filled row per Mac typically).
+     **/
+    public function get_chipsets()
+    {
+        $rows = Bluetooth_model::selectRaw('controller_chipset, COUNT(*) AS count')
+            ->whereNotNull('controller_chipset')
+            ->where('controller_chipset', '!=', '')
+            ->filter()
+            ->groupBy('controller_chipset')
+            ->orderBy('count', 'desc')
+            ->get();
+
+        $out = [];
+        foreach ($rows as $row) {
+            if ((int) $row->count > 0) {
+                $label = $row->controller_chipset === 'THIRD_PARTY_DONGLE'
+                    ? 'THIRD_PARTY_DONGLE'
+                    : $row->controller_chipset;
+                $out[] = [
+                    'controller_chipset' => $label,
+                    'count' => (int) $row->count,
+                ];
+            }
+        }
+        jsonView($out);
+    }
+
+    /**
+     * Connected vs not-connected device rows.
+     **/
+    public function get_connection_state()
+    {
+        jsonView(
+            Bluetooth_model::selectRaw("COUNT(CASE WHEN `isconnected` = '1' THEN 1 END) AS 'connected'")
+                ->selectRaw("COUNT(CASE WHEN `isconnected` = '0' THEN 1 END) AS 'not_connected'")
+                ->selectRaw("COUNT(CASE WHEN `isconnected` IS NULL AND device_address IS NOT NULL AND device_address != '' THEN 1 END) AS 'unknown'")
+                ->filter()
+                ->first()
+                ->toLabelCount()
+        );
+    }
+
+    /**
+     * Remote Wake preference (controller rows).
+     **/
+    public function get_remote_wake()
+    {
+        jsonView(
+            Bluetooth_model::selectRaw("COUNT(CASE WHEN `remotewake` = '1' THEN 1 END) AS 'on'")
+                ->selectRaw("COUNT(CASE WHEN `remotewake` = '0' THEN 1 END) AS 'off'")
+                ->selectRaw("COUNT(CASE WHEN `remotewake` IS NULL AND machine_address IS NOT NULL AND machine_address != '' THEN 1 END) AS 'unknown'")
+                ->filter()
+                ->first()
+                ->toLabelCount()
+        );
+    }
+
+    /**
+     * Discoverable controller state.
+     **/
+    public function get_discoverable()
+    {
+        jsonView(
+            Bluetooth_model::selectRaw("COUNT(CASE WHEN `discoverable` = '1' THEN 1 END) AS 'on'")
+                ->selectRaw("COUNT(CASE WHEN `discoverable` = '0' THEN 1 END) AS 'off'")
+                ->selectRaw("COUNT(CASE WHEN `discoverable` IS NULL AND machine_address IS NOT NULL AND machine_address != '' THEN 1 END) AS 'unknown'")
+                ->filter()
+                ->first()
+                ->toLabelCount()
+        );
+    }
+
+    /**
      * Retrieve data in json format
      *
      **/
