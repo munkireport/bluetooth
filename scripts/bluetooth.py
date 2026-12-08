@@ -9,7 +9,7 @@ import glob
 import pwd
 
 # Monterey+ system_profiler dropped several controller flags. Fill gaps from
-# defaults / IOBluetooth when the profiler keys are absent.
+# preference plists / IOBluetooth when the profiler keys are absent.
 
 def get_bluetooth_info():
 
@@ -197,78 +197,6 @@ def flatten_bluetooth_info(obj):
 
     return out
 
-def defaults_read_bool(args, current_host=False):
-    '''Run defaults read; return 1/0/None if missing or unreadable.
-
-    current_host places -currentHost before read (required by defaults).
-    '''
-    try:
-        cmd = ['/usr/bin/defaults']
-        if current_host:
-            cmd.append('-currentHost')
-        cmd.append('read')
-        cmd.extend(args)
-        proc = subprocess.Popen(
-            cmd, shell=False, bufsize=-1,
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        output, unused_error = proc.communicate()
-        if proc.returncode != 0:
-            return None
-        value = output.decode('utf-8', errors='replace').strip().lower()
-        if value in ('1', 'true', 'yes'):
-            return 1
-        if value in ('0', 'false', 'no'):
-            return 0
-        return None
-    except Exception:
-        return None
-
-def get_autoseek_from_defaults():
-    '''Machine-wide Auto Seek from /Library/Preferences/com.apple.Bluetooth.'''
-    domain = '/Library/Preferences/com.apple.Bluetooth'
-    return (
-        defaults_read_bool([domain, 'BluetoothAutoSeekKeyboard']),
-        defaults_read_bool([domain, 'BluetoothAutoSeekPointingDevice']),
-    )
-
-def get_hardware_uuid():
-    '''IOPlatformUUID for ByHost preference paths.'''
-    try:
-        proc = subprocess.Popen(
-            ['/usr/sbin/ioreg', '-rd1', '-c', 'IOPlatformExpertDevice'],
-            shell=False, bufsize=-1,
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        output, unused_error = proc.communicate()
-        for line in output.decode('utf-8', errors='replace').splitlines():
-            if 'IOPlatformUUID' in line and '=' in line:
-                return line.split('=', 1)[1].strip().strip('"')
-    except Exception:
-        pass
-    return None
-
-def get_console_user_home():
-    '''Home directory of the console user (MR scripts often run as root).'''
-    try:
-        proc = subprocess.Popen(
-            ['/usr/bin/stat', '-f', '%Su', '/dev/console'],
-            shell=False, bufsize=-1,
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        output, unused_error = proc.communicate()
-        user = output.decode('utf-8', errors='replace').strip()
-        if user and user not in ('root', 'loginwindow', '_mbsetupuser'):
-            try:
-                home = pwd.getpwnam(user).pw_dir
-            except KeyError:
-                home = os.path.join('/Users', user)
-            if home and os.path.isdir(home):
-                return home
-    except Exception:
-        pass
-    home = os.path.expanduser('~')
-    if home and home not in ('/var/root', '/'):
-        return home
-    return None
-
 def read_bool_from_plist(path, key):
     '''Read a boolean preference from a plist file.'''
     try:
@@ -287,9 +215,84 @@ def read_bool_from_plist(path, key):
         pass
     return None
 
-def get_remote_wake_from_defaults():
+
+def get_autoseek_from_prefs():
+    '''Machine-wide Auto Seek from /Library/Preferences/com.apple.Bluetooth.plist.'''
+    path = '/Library/Preferences/com.apple.Bluetooth.plist'
+    return (
+        read_bool_from_plist(path, 'BluetoothAutoSeekKeyboard'),
+        read_bool_from_plist(path, 'BluetoothAutoSeekPointingDevice'),
+    )
+
+def get_hardware_uuid():
+    '''IOPlatformUUID for ByHost preference paths.'''
+    try:
+        proc = subprocess.Popen(
+            ['/usr/sbin/ioreg', '-rd1', '-c', 'IOPlatformExpertDevice'],
+            shell=False, bufsize=-1,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        output, unused_error = proc.communicate()
+        for line in output.decode('utf-8', errors='replace').splitlines():
+            if 'IOPlatformUUID' in line and '=' in line:
+                return line.split('=', 1)[1].strip().strip('"')
+    except Exception:
+        pass
+    return None
+
+def home_for_user(user):
+    '''Resolve a normal user's home directory, or None.'''
+    if not user or user in ('root', 'loginwindow', '_mbsetupuser'):
+        return None
+    try:
+        home = pwd.getpwnam(user).pw_dir
+    except KeyError:
+        home = os.path.join('/Users', user)
+    if home and os.path.isdir(home):
+        return home
+    return None
+
+def get_last_logged_in_user():
+    '''Most recently logged-in user from loginwindow prefs.'''
+    try:
+        with open('/Library/Preferences/com.apple.loginwindow.plist', 'rb') as fp:
+            data = plistlib.load(fp)
+        user = data.get('lastUserName') or data.get('lastUser')
+        if isinstance(user, bytes):
+            user = user.decode('utf-8', errors='replace')
+        if user and isinstance(user, str):
+            return user
+    except Exception:
+        pass
+    return None
+
+def get_console_user_home():
+    '''Home of the console user, else most recently logged-in user.'''
+    try:
+        proc = subprocess.Popen(
+            ['/usr/bin/stat', '-f', '%Su', '/dev/console'],
+            shell=False, bufsize=-1,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        output, unused_error = proc.communicate()
+        home = home_for_user(output.decode('utf-8', errors='replace').strip())
+        if home:
+            return home
+    except Exception:
+        pass
+
+    home = home_for_user(get_last_logged_in_user())
+    if home:
+        return home
+
+    home = os.path.expanduser('~')
+    if home and home not in ('/var/root', '/'):
+        return home
+    return None
+
+def get_remote_wake_from_prefs():
     '''Per-host RemoteWakeEnabled (UI removed in Monterey; key often absent).'''
     uuid = get_hardware_uuid()
+    if not uuid:
+        return None
 
     # Prefer console-user ByHost when running as root (avoid root's host domain)
     homes = []
@@ -298,25 +301,17 @@ def get_remote_wake_from_defaults():
         homes.append(console_home)
     homes.extend(sorted(glob.glob('/Users/*')))
     seen = set()
-    if uuid:
-        for home in homes:
-            if home in seen or not os.path.isdir(home):
-                continue
-            seen.add(home)
-            path = os.path.join(
-                home, 'Library', 'Preferences', 'ByHost',
-                'com.apple.Bluetooth.%s.plist' % uuid)
-            if os.path.isfile(path):
-                value = read_bool_from_plist(path, 'RemoteWakeEnabled')
-                if value is not None:
-                    return value
-
-    # Non-root: currentHost matches the logged-in user. Skip as root.
-    if os.geteuid() != 0:
-        value = defaults_read_bool(
-            ['com.apple.Bluetooth', 'RemoteWakeEnabled'], current_host=True)
-        if value is not None:
-            return value
+    for home in homes:
+        if home in seen or not os.path.isdir(home):
+            continue
+        seen.add(home)
+        path = os.path.join(
+            home, 'Library', 'Preferences', 'ByHost',
+            'com.apple.Bluetooth.%s.plist' % uuid)
+        if os.path.isfile(path):
+            value = read_bool_from_plist(path, 'RemoteWakeEnabled')
+            if value is not None:
+                return value
     return None
 
 def get_iobluetooth_controller_flags():
@@ -363,7 +358,7 @@ def infer_lowenergy_from_services(obj):
 def enrich_missing_controller_fields(device, obj):
     '''Fill controller flags dropped from SPBluetoothDataType on Monterey+.'''
     if 'autoseek_keyboard' not in device or 'autoseek_pointing' not in device:
-        ask, asp = get_autoseek_from_defaults()
+        ask, asp = get_autoseek_from_prefs()
         if 'autoseek_keyboard' not in device and ask is not None:
             device['autoseek_keyboard'] = ask
         if 'autoseek_pointing' not in device and asp is not None:
@@ -373,7 +368,7 @@ def enrich_missing_controller_fields(device, obj):
     need_le = 'supports_lowenergy' not in device
 
     if need_wake:
-        wake = get_remote_wake_from_defaults()
+        wake = get_remote_wake_from_prefs()
         if wake is not None:
             device['remotewake'] = wake
             need_wake = False
