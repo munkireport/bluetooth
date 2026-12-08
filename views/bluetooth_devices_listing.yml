@@ -1,6 +1,4 @@
-i18n_title: bluetooth.listing_devices
-i18n_tooltip: bluetooth.tooltips.listing_devices
-report_url: /show/report/bluetooth/bluetooth_report
+i18n_title: bluetooth.bluetooth_devices_report
 not_null_column: device_address
 js_link: module/bluetooth/js/bluetooth
 table:

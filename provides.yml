@@ -13,10 +13,10 @@ reports:
 listings:
     bluetooth:
         view: bluetooth_listing
-        i18n: bluetooth.listing_controllers
+        i18n: bluetooth.bluetooth
     bluetooth_devices:
         view: bluetooth_devices_listing
-        i18n: bluetooth.listing_devices
+        i18n: bluetooth.bluetooth_devices
 widgets:
     bluetooth_battery:
         view: bluetooth_battery_widget

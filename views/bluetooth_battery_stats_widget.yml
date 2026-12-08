@@ -20,6 +20,6 @@ buttons:
     i18n_label: bluetooth.widget.battery_ok
     search_component: bluetooth_battery_ok
   - label: no_battery
-    class: btn-default
+    class: btn-info
     i18n_label: bluetooth.widget.battery_none
     search_component: bluetooth_battery_none

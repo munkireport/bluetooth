@@ -1,6 +1,6 @@
 <div id="bluetooth-tab"></div>
 
-<h2><i class="fa fa-bluetooth"></i> <span data-i18n="bluetooth.bluetooth"></span></h2>
+<h2 data-i18n="bluetooth.bluetooth"></h2>
 <div style="clear: both"></div>
 
 <!-- Sub-tabs for Online and Offline Bluetooth Devices -->

@@ -1,6 +1,4 @@
-i18n_title: bluetooth.listing_controllers
-i18n_tooltip: bluetooth.tooltips.listing_controllers
-report_url: /show/report/bluetooth/bluetooth_report
+i18n_title: bluetooth.reporttitle
 not_null_column: machine_address
 js_link: module/bluetooth/js/bluetooth
 table:
