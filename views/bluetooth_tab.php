@@ -5,6 +5,14 @@
 
 <script>
 $(document).on('appReady', function(){
+
+    // Escape client supplied values before adding them to HTML strings
+    var escapeHtml = function(value){
+        return String(value).replace(/[&<>"']/g, function(c){
+            return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+        });
+    };
+
     $.getJSON(appUrl + '/module/bluetooth/get_bluetooth_data/' + serialNumber, function(data){
 
         // Check if we have data
@@ -42,7 +50,7 @@ $(document).on('appReady', function(){
                        inforows = inforows + '<tr><th>'+i18n.t('bluetooth.'+prop)+'</th><td>'+i18n.t('bluetooth.third_party_dongle')+'</td></tr>';
                     }
                     else if(prop == 'machine_address' || prop == 'hardware_transport' || prop == 'machine_name' || prop == 'vendor_id' || prop == 'controller_chipset' || prop == 'controller_firmware'){
-                       inforows = inforows + '<tr><th>'+i18n.t('bluetooth.'+prop)+'</th><td>'+d[prop]+'</td></tr>';
+                       inforows = inforows + '<tr><th>'+i18n.t('bluetooth.'+prop)+'</th><td>'+escapeHtml(d[prop])+'</td></tr>';
                     } 
 
                     else if( prop == 'power' && d[prop] == -1){
@@ -79,12 +87,12 @@ $(document).on('appReady', function(){
 
 
                     else if(prop == 'device_address' || prop == 'manufacturer' || prop == 'majorclass' || prop == 'minorclass' || prop == 'services' || prop == 'device_firmware' || prop == 'device_productid' || prop == 'device_vendorid'){
-                       devicerows = devicerows + '<tr><th>'+i18n.t('bluetooth.'+prop)+'</th><td>'+d[prop]+'</td></tr>';
+                       devicerows = devicerows + '<tr><th>'+i18n.t('bluetooth.'+prop)+'</th><td>'+escapeHtml(d[prop])+'</td></tr>';
                     }
                     else if(prop == 'batterypercent'){
-                       devicerows = devicerows + '<tr><th>'+i18n.t('bluetooth.'+prop)+'</th><td>'+d[prop]+'%</td></tr>';
+                       devicerows = devicerows + '<tr><th>'+i18n.t('bluetooth.'+prop)+'</th><td>'+escapeHtml(d[prop])+'%</td></tr>';
                        var cls = d['batterypercent'] < 15 ? 'danger' : (d['batterypercent'] < 40 ? 'warning' : 'success');
-                       detail_rows = detail_rows + '<tr><th>'+d['device_name']+'</th><td><div class="progress"><div class="progress-bar progress-bar-'+cls+'" style="width: '+d['batterypercent']+'%;">'+d['batterypercent']+'%</div></div></td></tr>'
+                       detail_rows = detail_rows + '<tr><th>'+escapeHtml(d['device_name'])+'</th><td><div class="progress"><div class="progress-bar progress-bar-'+cls+'" style="width: '+escapeHtml(d['batterypercent'])+'%;">'+escapeHtml(d['batterypercent'])+'%</div></div></td></tr>'
                     }
                     else if((prop == 'isnormallyconnectable' || prop == 'isconfigured' || prop == 'isconnected' || prop == 'ispaired') && d[prop] == 1){
                        devicerows = devicerows + '<tr><th>'+i18n.t('bluetooth.'+prop)+'</th><td>'+i18n.t('yes')+'</td></tr>';
@@ -111,7 +119,7 @@ $(document).on('appReady', function(){
                     .append($('<h4>')
                         .append($('<i>')
                             .addClass('fa fa-bluetooth'))
-                        .append(' '+d.device_name))
+                        .append(' '+escapeHtml(d.device_name)))
                     .append($('<div style="max-width:450px;">')
                         .append($('<table>')
                             .addClass('table table-striped table-condensed')
