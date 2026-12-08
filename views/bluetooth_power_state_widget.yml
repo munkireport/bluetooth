@@ -7,11 +7,12 @@ listing_tooltip: bluetooth.tooltips.list_link_controllers
 listing_link: /show/listing/bluetooth/bluetooth
 icon: fa-bluetooth
 buttons:
-  - label: on
-    i18n_label: on
-    class: btn-success
-    search_component: bluetooth_power_on
   - label: off
     i18n_label: off
     class: btn-info
     search_component: bluetooth_power_off
+  - label: on
+    i18n_label: on
+    class: btn-success
+    search_component: bluetooth_power_on
+
