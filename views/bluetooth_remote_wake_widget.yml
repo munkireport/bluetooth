@@ -1,0 +1,21 @@
+type: button
+widget_id: bluetooth-remote-wake-widget
+api_url: /module/bluetooth/get_remote_wake
+i18n_title: bluetooth.widget.remote_wake
+i18n_tooltip: bluetooth.tooltips.remote_wake
+listing_tooltip: bluetooth.tooltips.list_link_controllers
+listing_link: /show/listing/bluetooth/bluetooth
+icon: fa-moon-o
+buttons:
+  - label: on
+    class: btn-success
+    i18n_label: on
+    search_component: bluetooth_remotewake_on
+  - label: off
+    class: btn-info
+    i18n_label: off
+    search_component: bluetooth_remotewake_off
+  - label: unknown
+    class: btn-default
+    i18n_label: unknown
+    search_component: bluetooth_remotewake_unknown

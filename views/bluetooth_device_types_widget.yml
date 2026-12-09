@@ -1,0 +1,11 @@
+type: scrollbox
+widget_id: bluetooth-device-types-widget
+api_url: /module/bluetooth/get_device_types
+i18n_title: bluetooth.widget.device_types
+i18n_tooltip: bluetooth.tooltips.device_types
+listing_tooltip: bluetooth.tooltips.list_link_devices
+icon: fa-headphones
+listing_link: /show/listing/bluetooth/bluetooth_devices
+search_key: device_type
+i18n_empty_result: bluetooth.no_devices
+badge: count
