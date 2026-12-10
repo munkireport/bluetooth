@@ -5,6 +5,7 @@ client_tabs:
     bluetooth-tab:
         view: bluetooth_tab
         i18n: bluetooth.bluetooth
+        badge: bluetooth-cnt
 reports:
     bluetooth_report:
         view: bluetooth_report

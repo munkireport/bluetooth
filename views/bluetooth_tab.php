@@ -76,8 +76,25 @@ $(document).on('appReady', function(){
                 }
             });
 
-            // Set count of online Bluetooth devices only
-            $('#bluetooth-cnt').text(onlineDevices.length);
+            // Client-tab badge: Bluetooth power state (on/off), not device count
+            var powerState = null;
+            $.each(data, function(i, d){
+                if (typeof d.power !== 'undefined' && d.power !== null && d.power !== '') {
+                    powerState = parseInt(d.power, 10);
+                    return false;
+                }
+            });
+            var $badge = $('#bluetooth-cnt');
+            $badge.removeClass('alert-success alert-warning alert-danger alert-info');
+            if (powerState === 1) {
+                $badge.text(i18n.t('on')).addClass('alert-success').show();
+            } else if (powerState === 0) {
+                $badge.text(i18n.t('off')).addClass('alert-danger').show();
+            } else if (powerState === -1) {
+                $badge.text(i18n.t('bluetooth.no_bluetooth')).addClass('alert-warning').show();
+            } else {
+                $badge.empty().hide();
+            }
 
             // Function to generate controller info HTML
             function generateControllerHTML(d){
