@@ -87,11 +87,11 @@ $(document).on('appReady', function(){
             var $badge = $('#bluetooth-cnt');
             $badge.removeClass('alert-success alert-warning alert-danger alert-info');
             if (powerState === 1) {
-                $badge.text(i18n.t('on')).addClass('alert-success').show();
+                $badge.text(i18n.t('on')).show();
             } else if (powerState === 0) {
-                $badge.text(i18n.t('off')).addClass('alert-danger').show();
+                $badge.text(i18n.t('off')).show();
             } else if (powerState === -1) {
-                $badge.text(i18n.t('bluetooth.no_bluetooth')).addClass('alert-warning').show();
+                $badge.text(i18n.t('bluetooth.no_bluetooth')).show();
             } else {
                 $badge.empty().hide();
             }
