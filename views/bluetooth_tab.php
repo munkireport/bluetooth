@@ -43,6 +43,13 @@ $(document).on('appReady', function(){
         history.pushState(null, null, '#tab_bluetooth-tab');
     });
 
+    // Escape client supplied values before adding them to HTML strings
+    var escapeHtml = function(value){
+        return String(value).replace(/[&<>"']/g, function(c){
+            return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+        });
+    };
+
     $.getJSON(appUrl + '/module/bluetooth/get_bluetooth_data/' + serialNumber, function(data){
 
         // Check if we have data
@@ -110,7 +117,7 @@ $(document).on('appReady', function(){
                        inforows = inforows + '<tr><th>'+i18n.t('bluetooth.'+prop)+'</th><td>'+i18n.t('bluetooth.third_party_dongle')+'</td></tr>';
                     }
                     else if(prop == 'machine_address' || prop == 'hardware_transport' || prop == 'machine_name' || prop == 'vendor_id' || prop == 'controller_chipset' || prop == 'controller_firmware' || prop == 'controller_productID'){
-                       inforows = inforows + '<tr><th>'+i18n.t('bluetooth.'+prop)+'</th><td>'+d[prop]+'</td></tr>';
+                       inforows = inforows + '<tr><th>'+i18n.t('bluetooth.'+prop)+'</th><td>'+escapeHtml(d[prop])+'</td></tr>';
                     } 
                     else if( prop == 'power' && d[prop] == -1){
                        return '<div class="alert alert-warning">'+i18n.t('bluetooth.no_bluetooth')+'</div>';
@@ -156,18 +163,18 @@ $(document).on('appReady', function(){
                     }
 
                     if(prop == 'device_address' || prop == 'manufacturer' || prop == 'majorclass' || prop == 'minorclass' || prop == 'services' || prop == 'device_firmware' || prop == 'device_productid' || prop == 'device_vendorid' || prop == 'device_type' || prop == 'device_serialNumber' || prop == 'device_caseVersion'){
-                       devicerows = devicerows + '<tr><th>'+i18n.t('bluetooth.'+prop)+'</th><td>'+d[prop]+'</td></tr>';
+                       devicerows = devicerows + '<tr><th>'+i18n.t('bluetooth.'+prop)+'</th><td>'+escapeHtml(d[prop])+'</td></tr>';
                     }
                     else if(prop == 'rssi' && d[prop] != null && d[prop] !== ''){
                        // Format RSSI with signal quality indicator
                        var rssiValue = parseInt(d[prop]);
                        var rssiClass = rssiValue > -50 ? 'success' : (rssiValue > -70 ? 'warning' : 'danger');
                        var rssiLabel = rssiValue > -50 ? i18n.t('bluetooth.rssi_excellent') : (rssiValue > -70 ? i18n.t('bluetooth.rssi_good') : i18n.t('bluetooth.rssi_poor'));
-                       devicerows = devicerows + '<tr><th>'+i18n.t('bluetooth.'+prop)+'</th><td>'+d[prop]+' dBm <span class="label label-'+rssiClass+'">'+rssiLabel+'</span></td></tr>';
+                       devicerows = devicerows + '<tr><th>'+i18n.t('bluetooth.'+prop)+'</th><td>'+escapeHtml(d[prop])+' dBm <span class="label label-'+rssiClass+'">'+rssiLabel+'</span></td></tr>';
                     }
                     else if(prop == 'batterypercent'){
                         var cls = d[prop] > 39 ? 'success' : (d[prop] > 14 ? 'warning' : 'danger');
-                        devicerows = devicerows + '<tr><th>'+i18n.t('bluetooth.'+prop)+'</th><td><div class="progress"><div class="progress-bar progress-bar-'+cls+'" style="width: '+d[prop]+'%;">'+d[prop]+'%</div></div></td></tr>';
+                        devicerows = devicerows + '<tr><th>'+i18n.t('bluetooth.'+prop)+'</th><td><div class="progress"><div class="progress-bar progress-bar-'+cls+'" style="width: '+escapeHtml(d[prop])+'%;">'+escapeHtml(d[prop])+'%</div></div></td></tr>';
                     }
                     else if((prop == 'isnormallyconnectable' || prop == 'isconfigured' || prop == 'isconnected' || prop == 'ispaired') && d[prop] == 1){
                        devicerows = devicerows + '<tr><th>'+i18n.t('bluetooth.'+prop)+'</th><td><span class="label label-success">'+i18n.t('yes')+'</span></td></tr>';
@@ -190,7 +197,7 @@ $(document).on('appReady', function(){
                 else if(d.device_type == 'Tablet') deviceIcon = 'fa-tablet';
                 else if(d.device_type == 'Watch') deviceIcon = 'fa-clock-o';
 
-                return '<h4><i class="fa '+deviceIcon+'"></i> '+d.device_name+(d.device_type && d.device_type != 'Unknown' ? ' <small class="text-muted">('+d.device_type+')</small>' : '')+'</h4>' +
+                return '<h4><i class="fa '+deviceIcon+'"></i> '+escapeHtml(d.device_name)+(d.device_type && d.device_type != 'Unknown' ? ' <small class="text-muted">('+escapeHtml(d.device_type)+')</small>' : '')+'</h4>' +
                        '<div style="max-width:500px;" class="table-responsive">' +
                        '<table class="table table-striped table-condensed">' +
                        '<tbody>' + devicerows + '</tbody>' +
@@ -214,9 +221,9 @@ $(document).on('appReady', function(){
                     // Also populate the detail widget with battery info for online devices
                     if(d.batterypercent != null && d.batterypercent !== ''){
                         var cls = d.batterypercent > 39 ? 'success' : (d.batterypercent > 14 ? 'warning' : 'danger');
-                        $('#mr-bluetooth-table').append('<tr><th>'+d.device_name+'</th><td><div class="progress"><div class="progress-bar progress-bar-'+cls+'" style="width: '+d.batterypercent+'%;">'+d.batterypercent+'%</div></div></td></tr>');
+                        $('#mr-bluetooth-table').append('<tr><th>'+escapeHtml(d.device_name)+'</th><td><div class="progress"><div class="progress-bar progress-bar-'+cls+'" style="width: '+escapeHtml(d.batterypercent)+'%;">'+escapeHtml(d.batterypercent)+'%</div></div></td></tr>');
                     } else {
-                        $('#mr-bluetooth-table').append('<tr><th>'+d.device_name+'</th><td><span class="label label-success">'+i18n.t('yes')+'</span></td></tr>');
+                        $('#mr-bluetooth-table').append('<tr><th>'+escapeHtml(d.device_name)+'</th><td><span class="label label-success">'+i18n.t('yes')+'</span></td></tr>');
                     }
                 });
             } else {

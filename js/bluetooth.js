@@ -3,7 +3,10 @@ var formatBluetoothPercentage = function(colNumber, row){
         batt_percent = col.text();
     if (batt_percent){
         var cls = batt_percent < 15 ? 'danger' : (batt_percent < 40 ? 'warning' : 'success');
-        col.html('<div class="progress"><div class="progress-bar progress-bar-'+cls+'" style="width: '+batt_percent+'%;">'+batt_percent+'%</div></div>');
+        col.html($('<div class="progress">')
+            .append($('<div class="progress-bar progress-bar-'+cls+'">')
+                .css('width', batt_percent+'%')
+                .text(batt_percent+'%')));
     }
 }
 
