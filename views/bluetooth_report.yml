@@ -1,3 +1,12 @@
 row1:
-  bluetooth_battery:
   bluetooth_power_state:
+  bluetooth_discoverable:
+  bluetooth_remote_wake:
+row2:
+  bluetooth_battery_stats:
+  bluetooth_battery:
+  bluetooth_connection:
+row3:
+  bluetooth_device_types:
+  bluetooth_manufacturer:
+  bluetooth_chipset:

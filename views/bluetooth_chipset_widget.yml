@@ -1,0 +1,11 @@
+type: scrollbox
+widget_id: bluetooth-chipset-widget
+api_url: /module/bluetooth/get_chipsets
+i18n_title: bluetooth.widget.chipset
+i18n_tooltip: bluetooth.tooltips.chipset
+listing_tooltip: bluetooth.tooltips.list_link_controllers
+icon: fa-cog
+listing_link: /show/listing/bluetooth/bluetooth
+search_key: controller_chipset
+i18n_empty_result: bluetooth.no_chipset
+badge: count
