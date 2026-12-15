@@ -5,6 +5,11 @@ import os
 import plistlib
 import sys
 import re
+import glob
+import pwd
+
+# Monterey+ system_profiler dropped several controller flags. Fill gaps from
+# preference plists / IOBluetooth when the profiler keys are absent.
 
 def get_bluetooth_info():
 
@@ -15,10 +20,8 @@ def get_bluetooth_info():
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     (output, unused_error) = proc.communicate()
     try:
-        try:
-            plist = plistlib.readPlistFromString(output)
-        except AttributeError as e:
-            plist = plistlib.loads(output)
+
+        plist = plistlib.loads(output)
         # system_profiler xml is an array
         sp_dict = plist[0]
         items = sp_dict['_items'][0]
@@ -136,12 +139,20 @@ def flatten_bluetooth_info(obj):
                             device['controller_chipset'] = obj_local[item_local]
                         elif item_local == 'controller_firmwareVersion':
                             device['controller_firmware'] = obj_local[item_local]
-
+                        elif item_local == 'controller_productID':
+                            device['controller_productID'] = obj_local[item_local]
 
                 if item_att == 'device_addr' or item_att == 'device_address':
                     device['device_address'] = bt_device[item][item_att]
                 elif item_att == 'device_RSSI' or item_att == 'device_rssi':
-                    device['rssi'] = bt_device[item][item_att]
+                    try:
+                        device['rssi'] = int(bt_device[item][item_att])
+                    except (ValueError, TypeError):
+                        device['rssi'] = bt_device[item][item_att]
+                elif item_att == 'device_serialNumber':
+                    device['device_serialNumber'] = bt_device[item][item_att]
+                elif item_att == 'device_caseVersion':
+                    device['device_caseVersion'] = bt_device[item][item_att]
                 elif item_att == 'device_batteryPercent' or item_att == 'device_batteryLevelMain':
                     device['batterypercent'] = re.sub('[^0-9-]','',bt_device[item][item_att])
 
@@ -179,7 +190,203 @@ def flatten_bluetooth_info(obj):
                     device['batterypercent'] = bezel_plist[lower_address]
 
             out.append(device)
+
+    # Monterey+ no longer reports these in SPBluetoothDataType; fill on first row
+    if out and out[0].get('power') != -1:
+        enrich_missing_controller_fields(out[0], obj)
+
     return out
+
+def read_bool_from_plist(path, key):
+    '''Read a boolean preference from a plist file.'''
+    try:
+        with open(path, 'rb') as fp:
+            data = plistlib.load(fp)
+        if key not in data:
+            return None
+        value = data[key]
+        if isinstance(value, bool):
+            return 1 if value else 0
+        if value in (1, '1', 'true', 'TRUE', 'yes', 'YES'):
+            return 1
+        if value in (0, '0', 'false', 'FALSE', 'no', 'NO'):
+            return 0
+    except Exception:
+        pass
+    return None
+
+
+def get_autoseek_from_prefs():
+    '''Machine-wide Auto Seek from /Library/Preferences/com.apple.Bluetooth.plist.'''
+    path = '/Library/Preferences/com.apple.Bluetooth.plist'
+    return (
+        read_bool_from_plist(path, 'BluetoothAutoSeekKeyboard'),
+        read_bool_from_plist(path, 'BluetoothAutoSeekPointingDevice'),
+    )
+
+def get_hardware_uuid():
+    '''IOPlatformUUID for ByHost preference paths.'''
+    try:
+        proc = subprocess.Popen(
+            ['/usr/sbin/ioreg', '-rd1', '-c', 'IOPlatformExpertDevice'],
+            shell=False, bufsize=-1,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        output, unused_error = proc.communicate()
+        for line in output.decode('utf-8', errors='replace').splitlines():
+            if 'IOPlatformUUID' in line and '=' in line:
+                return line.split('=', 1)[1].strip().strip('"')
+    except Exception:
+        pass
+    return None
+
+def home_for_user(user):
+    '''Resolve a normal user's home directory, or None.'''
+    if not user or user in ('root', 'loginwindow', '_mbsetupuser'):
+        return None
+    try:
+        home = pwd.getpwnam(user).pw_dir
+    except KeyError:
+        home = os.path.join('/Users', user)
+    if home and os.path.isdir(home):
+        return home
+    return None
+
+def get_last_logged_in_user():
+    '''Most recently logged-in user from loginwindow prefs.'''
+    try:
+        with open('/Library/Preferences/com.apple.loginwindow.plist', 'rb') as fp:
+            data = plistlib.load(fp)
+        user = data.get('lastUserName') or data.get('lastUser')
+        if isinstance(user, bytes):
+            user = user.decode('utf-8', errors='replace')
+        if user and isinstance(user, str):
+            return user
+    except Exception:
+        pass
+    return None
+
+def get_console_user_home():
+    '''Home of the console user, else most recently logged-in user.'''
+    try:
+        proc = subprocess.Popen(
+            ['/usr/bin/stat', '-f', '%Su', '/dev/console'],
+            shell=False, bufsize=-1,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        output, unused_error = proc.communicate()
+        home = home_for_user(output.decode('utf-8', errors='replace').strip())
+        if home:
+            return home
+    except Exception:
+        pass
+
+    home = home_for_user(get_last_logged_in_user())
+    if home:
+        return home
+
+    home = os.path.expanduser('~')
+    if home and home not in ('/var/root', '/'):
+        return home
+    return None
+
+def get_remote_wake_from_prefs():
+    '''Per-host RemoteWakeEnabled (UI removed in Monterey; key often absent).'''
+    uuid = get_hardware_uuid()
+    if not uuid:
+        return None
+
+    # Prefer console-user ByHost when running as root (avoid root's host domain)
+    homes = []
+    console_home = get_console_user_home()
+    if console_home:
+        homes.append(console_home)
+    homes.extend(sorted(glob.glob('/Users/*')))
+    seen = set()
+    for home in homes:
+        if home in seen or not os.path.isdir(home):
+            continue
+        seen.add(home)
+        path = os.path.join(
+            home, 'Library', 'Preferences', 'ByHost',
+            'com.apple.Bluetooth.%s.plist' % uuid)
+        if os.path.isfile(path):
+            value = read_bool_from_plist(path, 'RemoteWakeEnabled')
+            if value is not None:
+                return value
+    return None
+
+def get_iobluetooth_controller_flags():
+    '''Optional IOBluetooth ObjC: remote wake + LE support.'''
+    remotewake = None
+    lowenergy = None
+    try:
+        import objc
+        ns = {}
+        objc.loadBundle(
+            'IOBluetooth', ns,
+            bundle_path='/System/Library/Frameworks/IOBluetooth.framework')
+        try:
+            prefs = objc.lookUpClass('IOBluetoothPreferences').sharedPreferences()
+            remotewake = 1 if prefs.remoteWakeEnabled() else 0
+        except Exception:
+            pass
+        try:
+            ctrl = objc.lookUpClass('IOBluetoothHostController').defaultController()
+            if ctrl is not None:
+                lowenergy = 1 if ctrl.lowEnergySupported() else 0
+        except Exception:
+            pass
+    except Exception:
+        pass
+    return remotewake, lowenergy
+
+def infer_lowenergy_from_services(obj):
+    '''Infer BLE from controller_supportedServices tokens (LE / LEA / GATT).'''
+    try:
+        services = obj.get('controller_properties', {}).get('controller_supportedServices', '')
+        if not services or '<' not in services:
+            return None
+        token_blob = services.split('<', 1)[1]
+        tokens = set(re.findall(r'[A-Za-z0-9]+', token_blob))
+        if not tokens:
+            return None
+        if tokens & {'LE', 'LEA', 'GATT'}:
+            return 1
+        return 0
+    except Exception:
+        return None
+
+def enrich_missing_controller_fields(device, obj):
+    '''Fill controller flags dropped from SPBluetoothDataType on Monterey+.'''
+    if 'autoseek_keyboard' not in device or 'autoseek_pointing' not in device:
+        ask, asp = get_autoseek_from_prefs()
+        if 'autoseek_keyboard' not in device and ask is not None:
+            device['autoseek_keyboard'] = ask
+        if 'autoseek_pointing' not in device and asp is not None:
+            device['autoseek_pointing'] = asp
+
+    need_wake = 'remotewake' not in device
+    need_le = 'supports_lowenergy' not in device
+
+    if need_wake:
+        wake = get_remote_wake_from_prefs()
+        if wake is not None:
+            device['remotewake'] = wake
+            need_wake = False
+
+    # ObjC only when still missing wake and/or LE
+    iob_wake, iob_le = (None, None)
+    if need_wake or need_le:
+        iob_wake, iob_le = get_iobluetooth_controller_flags()
+
+    if need_wake and iob_wake is not None:
+        device['remotewake'] = iob_wake
+
+    if need_le:
+        le = iob_le
+        if le is None:
+            le = infer_lowenergy_from_services(obj)
+        if le is not None:
+            device['supports_lowenergy'] = le
 
 def get_bluetooth_address():
     cmd = ['/usr/sbin/ioreg', '-r', '-k', 'BD_ADDR']
@@ -214,13 +421,11 @@ def main():
     result = flatten_bluetooth_info(get_bluetooth_info())
 
     # Write bluetooth results to cache
+
     cachedir = '%s/cache' % os.path.dirname(os.path.realpath(__file__))
     output_plist = os.path.join(cachedir, 'bluetoothinfo.plist')
-    try:
-        plistlib.writePlist(result, output_plist)
-    except:
-        with open(output_plist, 'wb') as fp:
-            plistlib.dump(result, fp, fmt=plistlib.FMT_XML)
+    with open(output_plist, 'wb') as fp:
+        plistlib.dump(result, fp, fmt=plistlib.FMT_XML)
 
 if __name__ == "__main__":
     main()

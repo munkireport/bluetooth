@@ -41,3 +41,8 @@ Database:
 * device_firmware - varchar(255) - device firmware version
 * device_productid - varchar(255) - device product ID
 * device_vendorid - varchar(255) - device vendor ID
+* timestamp - int - last seen timestamp
+* device_type - varchar(255) - device type
+* device_serialNumber - varchar(255) - device serial number
+* device_caseVersion - varchar(255) - case firmware version (e.g. AirPods)
+* controller_productID - varchar(255) - Bluetooth controller product ID
